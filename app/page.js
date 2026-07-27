@@ -178,17 +178,20 @@ export default function BeachResort() {
 
   const inviteFriends = async () => {
     const link = `${window.location.origin}${window.location.pathname}?join=${game.code}`;
-    const message = `Join our island on A Beach Resort — ${link}`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: "A Beach Resort", text: message, url: link });
+        // Keep the link only in `url` — putting it in both `text` and `url` causes
+        // some share targets to duplicate it, and embedding it mid-sentence can
+        // confuse link-preview parsers.
+        await navigator.share({ title: "A Beach Resort", text: "Join our island on A Beach Resort:", url: link });
         setInviteStatus("shared");
       } catch (e) {
         // user cancelled the share sheet — not an error, just no-op
       }
     } else if (navigator.clipboard) {
       try {
-        await navigator.clipboard.writeText(message);
+        // Link on its own line so paste targets reliably recognize and unfurl it.
+        await navigator.clipboard.writeText(`Join our island on A Beach Resort:\n${link}`);
         setInviteStatus("copied");
         setTimeout(() => setInviteStatus(""), 2500);
       } catch (e) {
@@ -200,7 +203,7 @@ export default function BeachResort() {
       setTimeout(() => setInviteStatus(""), 2500);
     }
   };
-
+  
   const isHost = game && me && game.hostId === me.id;
   const latest = game && game.beats && game.beats.length ? game.beats[game.beats.length - 1] : null;
   const myPrivate = latest ? latest.private?.[me?.id] : null;
