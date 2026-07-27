@@ -71,7 +71,6 @@ export default function BeachResort() {
     try {
       const { game: g } = await api(`/api/state?code=${code}&playerId=${me.id}`);
       setGame(g);
-      setErr("");
     } catch (e) {
       // transient poll failures shouldn't nuke the UI; just skip this tick
     }
