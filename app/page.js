@@ -28,6 +28,11 @@ function saveSession(code, me) {
   map[code] = me;
   localStorage.setItem("br_sessions", JSON.stringify(map));
 }
+function forgetSession(code) {
+  const map = loadSessions();
+  delete map[code];
+  localStorage.setItem("br_sessions", JSON.stringify(map));
+}
 
 export default function BeachResort() {
   const [view, setView] = useState("landing");
@@ -72,7 +77,13 @@ export default function BeachResort() {
       const { game: g } = await api(`/api/state?code=${code}&playerId=${me.id}`);
       setGame(g);
     } catch (e) {
-      // transient poll failures shouldn't nuke the UI; just skip this tick
+      if (String(e.message || "").includes("No island found")) {
+        forgetSession(code);
+        setResumeList(Object.entries(loadSessions()).map(([c, m]) => ({ code: c, me: m })));
+        setGame(null); setMe(null); setCode(""); setView("landing");
+        setErr("This island's story has ended — the host closed it.");
+      }
+      // other transient poll failures shouldn't nuke the UI; just skip this tick
     }
   }, [code, me]);
 
@@ -149,6 +160,21 @@ export default function BeachResort() {
   };
 
   const doResume = (r) => { setCode(r.code); setMe(r.me); setView("game"); };
+
+  const abandonIsland = async () => {
+    if (!window.confirm(`End this island for everyone? This can't be undone.`)) return;
+    setBusy(true); setErr("");
+    try {
+      await api("/api/abandon", { code, playerId: me.id });
+      forgetSession(code);
+      setResumeList(Object.entries(loadSessions()).map(([c, m]) => ({ code: c, me: m })));
+      setGame(null); setMe(null); setCode(""); setView("landing");
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const inviteFriends = async () => {
     const link = `${window.location.origin}${window.location.pathname}?join=${game.code}`;
@@ -279,6 +305,11 @@ export default function BeachResort() {
                   {busy ? "The Narrator clears their throat…" : playerCount < 2 ? "Waiting for players…" : "Begin the story"}
                 </button>
               ) : <p className="hint">Waiting for the host to begin…</p>}
+              {isHost && (
+                <button className="btn ghost danger" onClick={abandonIsland} disabled={busy}>
+                  End this island
+                </button>
+              )}
               {err && <div className="err">{err}</div>}
             </>
           )}
@@ -331,6 +362,12 @@ export default function BeachResort() {
                   ))}
                 </div>
               )}
+
+              {isHost && (
+                <button className="btn ghost danger" onClick={abandonIsland} disabled={busy}>
+                  End this island
+                </button>
+              )}
             </>
           )}
         </div>
@@ -358,6 +395,8 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:900;font-size:clamp(44px,12v
 .btn:disabled{opacity:.45;cursor:default;}
 .btn.primary{background:var(--lamplight);border-color:var(--lamplight);color:var(--ink);}
 .btn.ghost{border-color:rgba(154,209,195,.4);font-weight:500;font-size:13px;padding:9px 14px;}
+.btn.ghost.danger{border-color:rgba(228,97,79,.4);color:var(--coral);}
+.btn.ghost.danger:hover{background:rgba(228,97,79,.1);}
 .joinrow{display:flex;gap:10px;}
 .resumelist{display:flex;flex-direction:column;gap:8px;}
 .input{background:var(--lagoon2);border:1.5px solid rgba(154,209,195,.35);border-radius:10px;color:var(--sand);
