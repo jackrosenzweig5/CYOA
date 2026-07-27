@@ -42,10 +42,19 @@ export default function BeachResort() {
   const [busy, setBusy] = useState(false);
   const [resumeList, setResumeList] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
+  const [inviteStatus, setInviteStatus] = useState(""); // "", "copied", "shared", "failed"
   const lastSeenTurnRef = useRef(null);
 
   useEffect(() => {
     setResumeList(Object.entries(loadSessions()).map(([c, m]) => ({ code: c, me: m })));
+
+    const params = new URLSearchParams(window.location.search);
+    const joinCode = (params.get("join") || "").toUpperCase().trim();
+    if (joinCode.length === 4) {
+      setCode(joinCode);
+      setMode("join");
+      setView("char");
+    }
   }, []);
 
   useEffect(() => {
@@ -142,6 +151,31 @@ export default function BeachResort() {
 
   const doResume = (r) => { setCode(r.code); setMe(r.me); setView("game"); };
 
+  const inviteFriends = async () => {
+    const link = `${window.location.origin}${window.location.pathname}?join=${game.code}`;
+    const message = `Join our island on A Beach Resort — ${link}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "A Beach Resort", text: message, url: link });
+        setInviteStatus("shared");
+      } catch (e) {
+        // user cancelled the share sheet — not an error, just no-op
+      }
+    } else if (navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(message);
+        setInviteStatus("copied");
+        setTimeout(() => setInviteStatus(""), 2500);
+      } catch (e) {
+        setInviteStatus("failed");
+        setTimeout(() => setInviteStatus(""), 2500);
+      }
+    } else {
+      setInviteStatus("failed");
+      setTimeout(() => setInviteStatus(""), 2500);
+    }
+  };
+
   const isHost = game && me && game.hostId === me.id;
   const latest = game && game.beats && game.beats.length ? game.beats[game.beats.length - 1] : null;
   const myPrivate = latest ? latest.private?.[me?.id] : null;
@@ -235,6 +269,12 @@ export default function BeachResort() {
                 ))}
               </ul>
               <p className="hint">Share code <strong>{game.code}</strong> with your friends. Best with 3+ players.</p>
+              <button className="btn ghost" onClick={inviteFriends}>
+                {inviteStatus === "copied" ? "Copied! Paste it anywhere"
+                  : inviteStatus === "shared" ? "Shared!"
+                  : inviteStatus === "failed" ? `Couldn't share — code is ${game.code}`
+                  : "Invite friends"}
+              </button>
               {isHost ? (
                 <button className="btn primary" disabled={busy || playerCount < 2} onClick={startGame}>
                   {busy ? "The Narrator clears their throat…" : playerCount < 2 ? "Waiting for players…" : "Begin the story"}
