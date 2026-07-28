@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getState, toClientView } from "../../../lib/game";
+import { getState, toClientView, tryResolveTurn } from "../../../lib/game";
 
 export async function GET(req) {
   const { searchParams } = new URL(req.url);
@@ -7,8 +7,20 @@ export async function GET(req) {
   const playerId = searchParams.get("playerId") || "";
   if (!code) return NextResponse.json({ error: "code is required" }, { status: 400 });
 
-  const state = await getState(code);
+  let state = await getState(code);
   if (!state) return NextResponse.json({ error: "No island found at that code" }, { status: 404 });
+
+  // Self-healing: if everyone's already submitted (or majority voted) but the last
+  // resolve attempt failed, polling itself retries — no new submission required.
+  if (state.phase === "playing") {
+    try {
+      const resolved = await tryResolveTurn(code);
+      if (resolved) state = resolved;
+    } catch (e) {
+      // swallow here — GET is a read, we don't want polling to surface a hard error
+      // to every viewer; the manual Retry button surfaces it explicitly instead.
+    }
+  }
 
   return NextResponse.json({ game: toClientView(state, playerId) });
 }

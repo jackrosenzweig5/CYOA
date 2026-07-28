@@ -159,6 +159,18 @@ export default function BeachResort() {
     }
   };
 
+  const retryNarrator = async () => {
+    setBusy(true); setErr("");
+    try {
+      const { game: g } = await api("/api/retry", { code, playerId: me.id });
+      setGame(g);
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const doResume = (r) => { setCode(r.code); setMe(r.me); setView("game"); };
 
   const abandonIsland = async () => {
@@ -203,7 +215,7 @@ export default function BeachResort() {
       setTimeout(() => setInviteStatus(""), 2500);
     }
   };
-  
+
   const isHost = game && me && game.hostId === me.id;
   const latest = game && game.beats && game.beats.length ? game.beats[game.beats.length - 1] : null;
   const myPrivate = latest ? latest.private?.[me?.id] : null;
@@ -346,6 +358,11 @@ export default function BeachResort() {
                     </button>
                   )}
                   {iVoted && waitingOn.length > 0 && <p className="hint">Your vote is in — {game.pendingVoteCount} of {Math.floor(playerCount / 2) + 1} votes needed to advance.</p>}
+                  {waitingOn.length === 0 && (
+                    <button className="btn ghost" onClick={retryNarrator} disabled={busy}>
+                      {busy ? "Retrying…" : "Taking a while? Retry the Narrator"}
+                    </button>
+                  )}
                 </div>
               )}
 
