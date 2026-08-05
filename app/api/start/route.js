@@ -9,15 +9,7 @@ export async function POST(req) {
   if (state.hostId !== playerId) return NextResponse.json({ error: "Only the host can begin the story" }, { status: 403 });
   if (state.phase !== "lobby") return NextResponse.json({ error: "Already started" }, { status: 409 });
 
-  const ids = Object.keys(state.players);
-  let secret = null;
-  if (ids.length >= 3 && Math.random() < 0.65) {
-    const chosen = ids[Math.floor(Math.random() * ids.length)];
-    const ties = ["debt", "forged", "family", "paid"];
-    secret = { playerId: chosen, tie: ties[Math.floor(Math.random() * ties.length)] };
-  }
-
-  const staged = { ...state, secret, phase: "playing", turn: 1 };
+  const staged = { ...state, phase: "playing", turn: 1 };
 
   try {
     const parsed = await callNarrator(buildPrompt(staged, {}, true));

@@ -1,12 +1,6 @@
 "use client";
 import { useState, useEffect, useRef, useCallback } from "react";
 
-const ROLES = [
-  { id: "guest", label: "Resort Guest", blurb: "Here for the inaugural launch. Or so you say." },
-  { id: "staff", label: "Resort Staff", blurb: "You see everything. Guests tip better when you pretend you don't." },
-  { id: "proprietor", label: "The Proprietor", blurb: "Your name is on the deed and the debts." },
-  { id: "archeologist", label: "Dig Team Member", blurb: "The site keeps losing artifacts. You keep losing sleep." },
-];
 const POLL_MS = 3000;
 
 async function api(path, body) {
@@ -41,13 +35,13 @@ export default function BeachResort() {
   const [joinInput, setJoinInput] = useState("");
   const [me, setMe] = useState(null);
   const [game, setGame] = useState(null);
-  const [form, setForm] = useState({ name: "", role: "guest", desc: "", pronouns: "they/them" });
+  const [form, setForm] = useState({ name: "", desc: "", pronouns: "they/them" });
   const [actionText, setActionText] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [resumeList, setResumeList] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
-  const [inviteStatus, setInviteStatus] = useState(""); // "", "copied", "shared", "failed"
+  const [inviteStatus, setInviteStatus] = useState("");
   const lastSeenTurnRef = useRef(null);
 
   useEffect(() => {
@@ -83,7 +77,6 @@ export default function BeachResort() {
         setGame(null); setMe(null); setCode(""); setView("landing");
         setErr("This island's story has ended — the host closed it.");
       }
-      // other transient poll failures shouldn't nuke the UI; just skip this tick
     }
   }, [code, me]);
 
@@ -192,17 +185,13 @@ export default function BeachResort() {
     const link = `${window.location.origin}${window.location.pathname}?join=${game.code}`;
     if (navigator.share) {
       try {
-        // Keep the link only in `url` — putting it in both `text` and `url` causes
-        // some share targets to duplicate it, and embedding it mid-sentence can
-        // confuse link-preview parsers.
         await navigator.share({ title: "A Beach Resort", text: "Join our island on A Beach Resort:", url: link });
         setInviteStatus("shared");
       } catch (e) {
-        // user cancelled the share sheet — not an error, just no-op
+        // cancelled — no-op
       }
     } else if (navigator.clipboard) {
       try {
-        // Link on its own line so paste targets reliably recognize and unfurl it.
         await navigator.clipboard.writeText(`Join our island on A Beach Resort:\n${link}`);
         setInviteStatus("copied");
         setTimeout(() => setInviteStatus(""), 2500);
@@ -233,9 +222,9 @@ export default function BeachResort() {
       {view === "landing" && (
         <div className="shell">
           <header className="hero">
-            <div className="eyebrow">An island. A resort. A secret.</div>
+            <div className="eyebrow">Isla Marisol. A resort. A murder.</div>
             <h1>A Beach<br />Resort</h1>
-            <p className="tag">A turn-based story game for 3+ friends, anywhere in the world. An AI Narrator runs the island. One of you may not be who you think you are.</p>
+            <p className="tag">A turn-based murder-mystery story game for 3+ friends, anywhere in the world. You're new guests arriving for a resort's inaugural Welcome Dinner — an AI Narrator runs everyone else on the island.</p>
           </header>
 
           {resumeList.length > 0 && (
@@ -261,7 +250,8 @@ export default function BeachResort() {
       {view === "char" && (
         <div className="shell">
           <div className="eyebrow">{mode === "create" ? "You'll host this island" : `Joining island ${code}`}</div>
-          <h2 className="h2">Who arrives on the ferry?</h2>
+          <h2 className="h2">Who arrives at the Welcome Dinner?</h2>
+          <p className="tag">You're a new guest at the Miraflores Resort's inaugural Welcome Dinner — no need to pick a role, just who you are.</p>
 
           <label className="lbl">Character name</label>
           <input className="input" value={form.name} maxLength={30} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Marisol Vane" />
@@ -273,21 +263,11 @@ export default function BeachResort() {
             ))}
           </div>
 
-          <label className="lbl">Role</label>
-          <div className="roles">
-            {ROLES.map((r) => (
-              <button key={r.id} className={"rolecard" + (form.role === r.id ? " sel" : "")} onClick={() => setForm({ ...form, role: r.id })}>
-                <span className="rolename">{r.label}</span>
-                <span className="roleblurb">{r.blurb}</span>
-              </button>
-            ))}
-          </div>
-
           <label className="lbl">One line about them (optional)</label>
           <input className="input" value={form.desc} maxLength={140} onChange={(e) => setForm({ ...form, desc: e.target.value })} placeholder="Travels light. Asks too many questions." />
 
           <button className="btn primary" disabled={busy} onClick={submitCharacter}>
-            {busy ? "Boarding…" : mode === "create" ? "Create island" : "Step off the ferry"}
+            {busy ? "Boarding…" : mode === "create" ? "Create island" : "Step off the boat"}
           </button>
           {err && <div className="err">{err}</div>}
         </div>
@@ -305,7 +285,7 @@ export default function BeachResort() {
               <h2 className="h2">Who's arrived on the island</h2>
               <ul className="roster">
                 {Object.values(game.players).map((p) => (
-                  <li key={p.id}><strong>{p.name}</strong><span> — {ROLES.find((r) => r.id === p.role)?.label}</span>{p.id === game.hostId && <span className="hosttag">host</span>}</li>
+                  <li key={p.id}><strong>{p.name}</strong>{p.id === game.hostId && <span className="hosttag">host</span>}</li>
                 ))}
               </ul>
               <p className="hint">Share code <strong>{game.code}</strong> with your friends. Best with 3+ players.</p>
@@ -424,16 +404,10 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:900;font-size:clamp(44px,12v
 .input.code{max-width:120px;text-transform:uppercase;letter-spacing:.35em;font-weight:700;text-align:center;}
 .input.area{resize:vertical;line-height:1.5;}
 .lbl{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--seafoam);margin-bottom:-8px;}
-.roles{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 .pronounrow{display:flex;gap:8px;}
 .pronounbtn{background:var(--lagoon2);border:1.5px solid rgba(154,209,195,.25);border-radius:50px;padding:8px 16px;color:var(--sand);
   font-size:13px;font-family:'Karla',sans-serif;cursor:pointer;}
 .pronounbtn.sel{border-color:var(--lamplight);color:var(--lamplight);}
-.rolecard{text-align:left;background:var(--lagoon2);border:1.5px solid rgba(154,209,195,.25);border-radius:12px;padding:12px;cursor:pointer;
-  color:var(--sand);display:flex;flex-direction:column;gap:4px;}
-.rolecard.sel{border-color:var(--lamplight);box-shadow:0 0 0 1px var(--lamplight);}
-.rolename{font-weight:700;font-size:14px;}
-.roleblurb{font-size:12px;color:#b9d2ca;line-height:1.4;}
 .err{color:var(--coral);font-size:14px;line-height:1.5;background:rgba(228,97,79,.1);border:1px solid rgba(228,97,79,.35);border-radius:10px;padding:10px 14px;}
 .topbar{display:flex;justify-content:space-between;align-items:center;}
 .codechip{font-weight:700;letter-spacing:.3em;color:var(--lamplight);border:1px dashed rgba(245,198,100,.5);border-radius:8px;padding:5px 10px;font-size:13px;}
