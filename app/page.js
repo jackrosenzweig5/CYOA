@@ -35,7 +35,7 @@ export default function BeachResort() {
   const [joinInput, setJoinInput] = useState("");
   const [me, setMe] = useState(null);
   const [game, setGame] = useState(null);
-  const [form, setForm] = useState({ name: "", desc: "", pronouns: "they/them" });
+  const [form, setForm] = useState({ name: "", desc: "", pronouns: "" });
   const [actionText, setActionText] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
