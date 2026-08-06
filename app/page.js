@@ -96,7 +96,7 @@ export default function BeachResort() {
 
   const submitCharacter = async () => {
     if (!form.name.trim()) { setErr("Your character needs a name."); return; }
-    setBusy(true); setErr("");
+    setBusy(true); setErr(""); setInviteStatus("");
     try {
       if (mode === "create") {
         const { code: c, playerId } = await api("/api/create", form);
@@ -173,7 +173,7 @@ export default function BeachResort() {
       await api("/api/abandon", { code, playerId: me.id });
       forgetSession(code);
       setResumeList(Object.entries(loadSessions()).map(([c, m]) => ({ code: c, me: m })));
-      setGame(null); setMe(null); setCode(""); setView("landing");
+      setGame(null); setMe(null); setCode(""); setView("landing"); setInviteStatus("");
     } catch (e) {
       setErr(e.message);
     } finally {
