@@ -45,14 +45,22 @@ export default function BeachResort() {
   const lastSeenTurnRef = useRef(null);
 
   useEffect(() => {
-    setResumeList(Object.entries(loadSessions()).map(([c, m]) => ({ code: c, me: m })));
+    const sessions = loadSessions();
+    setResumeList(Object.entries(sessions).map(([c, m]) => ({ code: c, me: m })));
 
     const params = new URLSearchParams(window.location.search);
     const joinCode = (params.get("join") || "").toUpperCase().trim();
     if (joinCode.length === 4) {
-      setCode(joinCode);
-      setMode("join");
-      setView("char");
+      if (sessions[joinCode]) {
+        // Already joined this island from this browser — resume instead of creating a second character.
+        setCode(joinCode);
+        setMe(sessions[joinCode]);
+        setView("game");
+      } else {
+        setCode(joinCode);
+        setMode("join");
+        setView("char");
+      }
     }
   }, []);
 

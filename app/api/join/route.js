@@ -12,8 +12,14 @@ export async function POST(req) {
   if (!state) return NextResponse.json({ error: "No island found at that code" }, { status: 404 });
   if (state.phase !== "lobby") return NextResponse.json({ error: "That story has already set sail — joins lock once play begins" }, { status: 409 });
 
+  const trimmedName = name.trim().slice(0, 30);
+  const nameTaken = Object.values(state.players).some((p) => p.name.toLowerCase() === trimmedName.toLowerCase());
+  if (nameTaken) {
+    return NextResponse.json({ error: `Someone named "${trimmedName}" is already on this island — pick a different name, or ask the host to remove the old entry first` }, { status: 409 });
+  }
+
   const id = uid();
-  const player = { id, name: name.trim().slice(0, 30), role: "guest", desc: (desc || "").trim().slice(0, 140), pronouns: pronouns || "they/them" };
+  const player = { id, name: trimmedName, role: "guest", desc: (desc || "").trim().slice(0, 140), pronouns: pronouns || "they/them" };
   state.players[id] = player;
   await setState(c, state);
   return NextResponse.json({ code: c, playerId: id });
