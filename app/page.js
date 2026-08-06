@@ -241,6 +241,8 @@ export default function BeachResort() {
   const waitingOn = game && game.phase === "playing"
     ? Object.values(game.players).filter((p) => !(game.pendingActionIds || []).includes(p.id))
     : [];
+  const majorityNeeded = Math.floor(playerCount / 2) + 1;
+  const votesRemaining = game ? Math.max(0, majorityNeeded - game.pendingVoteCount) : 0;
 
   return (
     <div className="br-root">
@@ -366,10 +368,14 @@ export default function BeachResort() {
                   <p>Action committed. {waitingOn.length ? `Waiting on: ${waitingOn.map((p) => p.name).join(", ")}` : "The Narrator is writing…"}</p>
                   {waitingOn.length > 0 && !iVoted && (
                     <button className="btn ghost" onClick={voteAdvance} disabled={busy}>
-                      Vote to advance without them — {game.pendingVoteCount} of {Math.floor(playerCount / 2) + 1} votes needed
+                      Vote to advance without them — {votesRemaining} more {votesRemaining === 1 ? "vote" : "votes"} needed
                     </button>
                   )}
-                  {iVoted && waitingOn.length > 0 && <p className="hint">Your vote is in — {game.pendingVoteCount} of {Math.floor(playerCount / 2) + 1} votes needed to advance.</p>}
+                  {iVoted && waitingOn.length > 0 && (
+                    <p className="hint">
+                      Your vote is in — {votesRemaining > 0 ? `${votesRemaining} more ${votesRemaining === 1 ? "vote" : "votes"} needed to advance.` : "advancing…"}
+                    </p>
+                  )}
                   {waitingOn.length === 0 && (
                     <button className="btn ghost" onClick={retryNarrator} disabled={busy}>
                       {busy ? "Retrying…" : "Taking a while? Retry the Narrator"}
