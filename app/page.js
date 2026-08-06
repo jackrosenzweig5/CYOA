@@ -41,6 +41,7 @@ export default function BeachResort() {
   const [busy, setBusy] = useState(false);
   const [resumeList, setResumeList] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
+  const [showPlayers, setShowPlayers] = useState(false);
   const [inviteStatus, setInviteStatus] = useState("");
   const lastSeenTurnRef = useRef(null);
 
@@ -402,6 +403,26 @@ export default function BeachResort() {
               )}
 
               {isHost && (
+                <div className="playermgmt">
+                  <button className="btn ghost" onClick={() => setShowPlayers(!showPlayers)}>
+                    {showPlayers ? "Hide" : "Manage"} players
+                  </button>
+                  {showPlayers && (
+                    <ul className="roster">
+                      {Object.values(game.players).map((p) => (
+                        <li key={p.id}>
+                          <span><strong>{p.name}</strong>{p.id === game.hostId && <span className="hosttag">host</span>}</span>
+                          {p.id !== game.hostId && (
+                            <button className="kickbtn" onClick={() => kickPlayer(p.id, p.name)} disabled={busy}>Remove</button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
+              {isHost && (
                 <button className="btn ghost danger" onClick={abandonIsland} disabled={busy}>
                   End this island
                 </button>
@@ -452,6 +473,7 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:900;font-size:clamp(44px,12v
 .turnchip{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--seafoam);}
 .roster{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;}
 .roster li{background:var(--lagoon2);border-radius:10px;padding:11px 14px;font-size:15px;color:#dfeae4;display:flex;justify-content:space-between;align-items:center;gap:10px;}
+.playermgmt{display:flex;flex-direction:column;gap:10px;}
 .kickbtn{background:transparent;border:1px solid rgba(228,97,79,.4);color:var(--coral);border-radius:8px;padding:5px 10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;flex-shrink:0;}
 .kickbtn:hover{background:rgba(228,97,79,.1);}
 .kickbtn:disabled{opacity:.45;cursor:default;}
