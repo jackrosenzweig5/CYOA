@@ -30,7 +30,7 @@ A Beach Resort is a turn-based multiplayer murder-mystery story game. An AI Narr
 |---|---|
 | `app/page.js` | Entire client UI — one `"use client"` React component, three views (`landing` / `char` / `game`) controlled by `view` state, inline CSS, 3-second polling loop |
 | `lib/game.js` | All server-side logic: KV helpers, the fixed story content (cast, mystery, `INITIAL_FACTS`), Narrator prompt builder, `tryResolveTurn`, `toClientView` |
-| `app/api/*/route.js` | Next.js Route Handlers: `create`, `join`, `start`, `action`, `vote`, `retry`, `abandon`, `state` |
+| `app/api/*/route.js` | Next.js Route Handlers: `create`, `join`, `start`, `action`, `vote`, `retry`, `kick`, `abandon`, `state` |
 
 ### State shape (stored in KV as `br:{CODE}:state`)
 
@@ -85,6 +85,10 @@ Player identity (`{ id, name, role, ... }`) is stored in `localStorage` under `b
 ### Invite / deep-link flow
 
 `?join=CODE` in the URL is parsed on mount and pre-fills the join flow. The "Invite friends" button uses `navigator.share` (mobile) or `navigator.clipboard` (desktop) to share the link.
+
+### Removing a player (`/api/kick`)
+
+Host-only: deletes a player from `state.players` and clears any pending action/vote they had for the current turn, then attempts `tryResolveTurn` (removing a straggler can complete the "all players submitted" condition). The removed player's own next `/api/state` poll (or `/api/action`/`/api/vote` call) gets a 403 "You've been removed from this island," which the client treats like the abandon-404 case — session cleared, bounced to landing with an explanatory message. The host can't kick themself; they must use `/api/abandon` instead.
 
 ### Ending an island (`/api/abandon`)
 

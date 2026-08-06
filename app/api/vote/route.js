@@ -7,6 +7,7 @@ export async function POST(req) {
 
   const state = await getState(c);
   if (!state) return NextResponse.json({ error: "No island found at that code" }, { status: 404 });
+  if (!state.players[playerId]) return NextResponse.json({ error: "You've been removed from this island" }, { status: 403 });
   if (state.phase !== "playing") return NextResponse.json({ error: "Game is not in play" }, { status: 409 });
 
   state.pending = state.pending || {};

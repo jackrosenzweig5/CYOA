@@ -71,11 +71,17 @@ export default function BeachResort() {
       const { game: g } = await api(`/api/state?code=${code}&playerId=${me.id}`);
       setGame(g);
     } catch (e) {
-      if (String(e.message || "").includes("No island found")) {
+      const msg = String(e.message || "");
+      if (msg.includes("No island found")) {
         forgetSession(code);
         setResumeList(Object.entries(loadSessions()).map(([c, m]) => ({ code: c, me: m })));
         setGame(null); setMe(null); setCode(""); setView("landing");
         setErr("This island's story has ended — the host closed it.");
+      } else if (msg.includes("removed from this island")) {
+        forgetSession(code);
+        setResumeList(Object.entries(loadSessions()).map(([c, m]) => ({ code: c, me: m })));
+        setGame(null); setMe(null); setCode(""); setView("landing");
+        setErr("The host removed you from this island.");
       }
     }
   }, [code, me]);
@@ -165,6 +171,19 @@ export default function BeachResort() {
   };
 
   const doResume = (r) => { setCode(r.code); setMe(r.me); setView("game"); };
+
+  const kickPlayer = async (targetId, targetName) => {
+    if (!window.confirm(`Remove ${targetName} from this island?`)) return;
+    setBusy(true); setErr("");
+    try {
+      const { game: g } = await api("/api/kick", { code, playerId: me.id, targetId });
+      setGame(g);
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const abandonIsland = async () => {
     if (!window.confirm(`End this island for everyone? This can't be undone.`)) return;
@@ -285,7 +304,12 @@ export default function BeachResort() {
               <h2 className="h2">Who's arrived on the island</h2>
               <ul className="roster">
                 {Object.values(game.players).map((p) => (
-                  <li key={p.id}><strong>{p.name}</strong>{p.id === game.hostId && <span className="hosttag">host</span>}</li>
+                  <li key={p.id}>
+                    <span><strong>{p.name}</strong>{p.id === game.hostId && <span className="hosttag">host</span>}</span>
+                    {isHost && p.id !== game.hostId && (
+                      <button className="kickbtn" onClick={() => kickPlayer(p.id, p.name)} disabled={busy}>Remove</button>
+                    )}
+                  </li>
                 ))}
               </ul>
               <p className="hint">Share code <strong>{game.code}</strong> with your friends. Best with 3+ players.</p>
@@ -413,7 +437,10 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:900;font-size:clamp(44px,12v
 .codechip{font-weight:700;letter-spacing:.3em;color:var(--lamplight);border:1px dashed rgba(245,198,100,.5);border-radius:8px;padding:5px 10px;font-size:13px;}
 .turnchip{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--seafoam);}
 .roster{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;}
-.roster li{background:var(--lagoon2);border-radius:10px;padding:11px 14px;font-size:15px;color:#dfeae4;}
+.roster li{background:var(--lagoon2);border-radius:10px;padding:11px 14px;font-size:15px;color:#dfeae4;display:flex;justify-content:space-between;align-items:center;gap:10px;}
+.kickbtn{background:transparent;border:1px solid rgba(228,97,79,.4);color:var(--coral);border-radius:8px;padding:5px 10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;flex-shrink:0;}
+.kickbtn:hover{background:rgba(228,97,79,.1);}
+.kickbtn:disabled{opacity:.45;cursor:default;}
 .hosttag{margin-left:8px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--lamplight);}
 .hint{color:#a9c6be;font-size:14px;line-height:1.5;margin:0;}
 .postcard{position:relative;background:var(--sand);color:var(--ink);border-radius:6px;padding:22px 20px 20px;box-shadow:0 6px 24px rgba(0,0,0,.35);

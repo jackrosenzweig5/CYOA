@@ -9,6 +9,9 @@ export async function GET(req) {
 
   let state = await getState(code);
   if (!state) return NextResponse.json({ error: "No island found at that code" }, { status: 404 });
+  if (playerId && !state.players[playerId]) {
+    return NextResponse.json({ error: "You've been removed from this island" }, { status: 403 });
+  }
 
   // Self-healing: if everyone's already submitted (or majority voted) but the last
   // resolve attempt failed, polling itself retries — no new submission required.
